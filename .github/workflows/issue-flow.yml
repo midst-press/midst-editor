@@ -14,8 +14,11 @@
 #                                     its fix is not in a release yet
 #
 # The logic is tools/issue_flow.py, a tested copy of the script in midst-infra. Every job runs the copy
-# on the default branch and never checks out a pull request's code: pull_request_target is used so that
-# a pull request from a fork can be acted on, and that event runs with a token that can write.
+# on the default branch and never checks out a pull request's code. The merge trigger is pull_request
+# (closed), not pull_request_target: GitHub now blocks pull_request_target on public repositories by
+# default (startup failure on midst-web's push-up #124, 30 Dec 2026). Every pull request merged on GitHub
+# is a push-up from a branch of this repository, which gets a token that can write. A pull request from
+# a fork would get a read-only token and its issues would not be labelled; none is merged here.
 #
 # The verifier is the repository variable MIDST_VERIFIER (a GitHub login). Changing who verifies is a
 # setting, not a code change. With no variable, nobody is assigned and the rest still happens.
@@ -25,7 +28,7 @@
 # login in the same change, or no marker is read and every issue is left for a person at each release.
 name: issue-flow
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
   release:
     types: [published]
@@ -46,7 +49,7 @@ env:
   GH_REPO: ${{ github.repository }}
 jobs:
   merged:
-    if: github.event_name == 'pull_request_target' && github.event.pull_request.merged == true
+    if: github.event_name == 'pull_request' && github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
